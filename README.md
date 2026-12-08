@@ -1,5 +1,5 @@
 # SOC-Case-2-Suspicious-Account-Creation-Privilege-Escalation
- SOC Кейс 02 — Подозрительное создание учётной записи и повышение привилегий
+# SOC Кейс 02 — Подозрительное создание учётной записи и повышение привилегий
 
 ## Project Overview | Обзор проекта
 
@@ -83,9 +83,81 @@ Further investigation identified several persistence mechanisms associated with 
 2. **Windows Service** — configured for automatic startup under the `LocalSystem` account.
 3. **Registry Run Entry** — configured to launch the executable when a user logs on.
 
-The account also accessed three Excel files with `ReadData` permissions. The executable `sync.exe` established outbound connections to an
+The account also accessed three Excel files with `ReadData` permissions. The executable `sync.exe` established outbound connections to an external IP address over **TCP port 443**.
 
-были ли создание учётной записи и изменение привилегий санкционированы.
+**RU:**
+
+На рабочей станции `WS-023` была создана новая локальная учётная запись `backup_sync` в контексте безопасности существующей учётной записи `a.petrov`, принадлежащей сотруднику отдела бухгалтерии.
+
+Впоследствии новая учётная запись была добавлена в локальную группу **«Администраторы»** и получила специальные привилегии.
+
+В ходе дальнейшего расследования были обнаружены три механизма закрепления в системе, связанные с одним исполняемым файлом:
+
+1. **Scheduled Task (Планировщик заданий)** — задача настроена на запуск при старте системы.
+2. **Windows Service (Служба Windows)** — служба настроена на автоматический запуск от имени учётной записи `LocalSystem`.
+3. **Registry Run Entry (Автозапуск через реестр)** — настроен запуск исполняемого файла при входе пользователя в систему.
+
+Также новая учётная запись обращалась к трём Excel-файлам с правом `ReadData` (чтение данных). Исполняемый файл `sync.exe` устанавливал исходящие соединения с внешним IP-адресом по **TCP-порту 443**.
+
+## Key Findings | Основные результаты расследования
+
+| **Finding / Обнаруженное действие** | **Evidence / Доказательство** |
+|---|---|
+| Local account creation / Создание локальной учётной записи | Event ID `4720` |
+| Addition to Administrators group / Добавление в группу администраторов | Event ID `4732` |
+| Special privileges assigned / Назначение специальных привилегий | Event ID `4672` |
+| Suspicious process execution / Запуск подозрительных процессов | Event ID `4688` |
+| File permissions modified / Изменение разрешений файла или каталога | Event ID `4670` |
+| Scheduled task created / Создание задачи планировщика | Event ID `4698` |
+| Windows service installed / Установка службы Windows | Event ID `7045` |
+| Registry Run entry modified / Изменение записи автозапуска в реестре | Process command-line evidence / Данные командной строки процесса |
+| Access to three Excel files / Доступ к трём Excel-файлам | Event ID `4663` |
+| Outbound network connections / Исходящие сетевые соединения | Network activity logs / Сетевые журналы |
+
+## Risk Assessment | Оценка уровня риска
+
+**Risk Level: HIGH / Уровень риска: ВЫСОКИЙ**
+
+**EN:**
+
+The combination of account creation, administrative group membership, special privileges, multiple persistence mechanisms, access to business-related files, and outbound network connections represents a significant security concern.
+
+However, the available evidence does **not independently confirm malware execution or successful data exfiltration**.
+
+The executable's origin, destination IP reputation, network traffic details, and legitimacy of the account creation require further investigation.
+
+**RU:**
+
+Совокупность следующих действий представляет серьёзную угрозу информационной безопасности:
+
+- Создание новой учётной записи
+- Добавление её в группу администраторов
+- Назначение специальных привилегий
+- Создание нескольких механизмов закрепления в системе
+- Доступ к рабочим документам организации
+- Установка исходящих сетевых соединений
+
+Однако имеющиеся доказательства **не подтверждают однозначно заражение системы вредоносным ПО или успешную передачу данных за пределы организации**.
+
+Для дальнейшего расследования необходимо установить происхождение исполняемого файла, проверить репутацию внешнего IP-адреса, изучить сетевой трафик и выяснить, было ли создание учётной записи санкционировано.
+
+## Recommended Actions | Рекомендации по реагированию
+
+**EN:**
+
+1. Escalate the incident to **SOC Level 2**.
+2. Validate whether the account creation and privilege changes were authorized.
+3. Investigate the executable `sync.exe` and verify its SHA-256 hash.
+4. Review the scheduled task, Windows service, and Registry Run entry.
+5. Investigate the external IP address and associated network traffic.
+6. Review DNS, proxy, firewall, and TLS-related logs.
+7. Determine whether similar indicators are present on other endpoints.
+8. Preserve relevant logs and forensic evidence.
+
+**RU:**
+
+1. Передать инцидент на дальнейшее расследование специалистам **SOC Level 2**.
+2. Проверить, были ли создание учётной записи и изменение привилегий санкционированы.
 3. Исследовать исполняемый файл `sync.exe` и проверить его SHA-256-хеш.
 4. Проверить созданную задачу планировщика, службу Windows и запись автозапуска в реестре.
 5. Исследовать внешний IP-адрес и связанный с ним сетевой трафик.
